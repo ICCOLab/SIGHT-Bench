@@ -20,9 +20,9 @@
 
 ## Introduction
 
-**Can a model keep track of a scene when the camera turns?** A building may move from the right edge of one image to the left edge of the next. Its position relative to the road stays the same.
+**Can multimodal models reason about space from high above the ground?** From an elevated viewpoint, can they tell which building is closer, which way a vehicle is moving, and whether two roads actually connect?
 
-SIGHT-Bench tests this distinction with **1,000 four-choice questions** drawn from **2,688 images** captured by **400 elevated outdoor cameras**. Each camera can turn while its center stays fixed. The benchmark covers five dimensions and twelve subtasks.
+SIGHT-Bench evaluates these spatial reasoning abilities with **1,000 four-choice questions** drawn from **2,688 images** captured by **400 elevated outdoor cameras**. Each camera can turn while its center stays fixed. The benchmark covers five dimensions and twelve subtasks.
 
 ![Five spatial reasoning tasks across camera orientations and time](assets/figures/overview.png)
 
