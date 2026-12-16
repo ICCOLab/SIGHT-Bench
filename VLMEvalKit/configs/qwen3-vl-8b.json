@@ -1,0 +1,22 @@
+{
+  "model": {
+    "Qwen3-VL-8B-Instruct": {
+      "class": "Qwen3VLChat",
+      "model_path": "Qwen/Qwen3-VL-8B-Instruct",
+      "use_custom_prompt": false,
+      "max_new_tokens": 32,
+      "temperature": 0,
+      "do_sample": false,
+      "repetition_penalty": 1.0,
+      "post_process": false,
+      "verbose": false,
+      "system_prompt": "Answer the multiple-choice question with exactly one uppercase letter: A, B, C, or D. Do not output explanations or any other text."
+    }
+  },
+  "data": {
+    "SIGHT_Bench": {
+      "class": "SIGHTBenchDataset",
+      "dataset": "SIGHT_Bench"
+    }
+  }
+}

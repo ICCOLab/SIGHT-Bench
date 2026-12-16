@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SIGHT-Bench
+*.py[cod]
+.venv/
+outputs/
+/license_release_report.md
+*.xlsx
