@@ -98,43 +98,39 @@ GC = Geometric Comparison · SC = Scene Configuration · VA = Viewpoint Analysis
 | SenseNova-SI (InternVL3-8B) | 47.0 | **51.3** | 73.5 | 19.0 | 48.9 | 47.8 |
 | Spatial-SSRL-7B | 42.8 | 48.1 | 57.5 | 21.5 | 44.9 | 42.8 |
 
-## Load Dataset
+## Repository structure
 
-Download the TSV and images together with [huggingface_hub](https://huggingface.co/docs/huggingface_hub/en/index). All paths are relative to the directory containing the TSV.
-
-```python
-import csv
-import json
-from pathlib import Path
-from huggingface_hub import snapshot_download
-
-root = Path(snapshot_download(
-    repo_id="ICCO-Lab/SIGHT-Bench",
-    repo_type="dataset",
-    allow_patterns=["SIGHT-Bench.tsv", "image-v2/*"],
-))
-with (root / "SIGHT-Bench.tsv").open(encoding="utf-8-sig", newline="") as f:
-    rows = list(csv.DictReader(f, delimiter="\t"))
-
-def paths(value):
-    if not value:
-        return []
-    names = json.loads(value) if value.startswith("[") else [value]
-    return [root / name for name in names]
-
-row = next(r for r in rows if r["index"] == "0")
-print(row["question"], paths(row["question_image_path"]))
-for key in "ABCD":
-    print(key, row[key], paths(row[key + "_image"]))
+```text
+SIGHT-Bench/
+├── assets/figures/                 # Paper figures and example images
+└── VLMEvalKit/
+    ├── configs/qwen3-vl-8b.json    # Model and dataset configuration
+    ├── register.patch              # Dataset registration
+    ├── vlmeval/dataset/sight_bench.py
+    └── LICENSE
 ```
 
-Use `question_image_path` for the question, then pair each option with its own image field. The aggregate `image_path` field lists all images and can differ from the display order. For example, at `index=60` the reference image comes first in the prompt and last in `image_path`.
+## Data format
+
+Download [SIGHT-Bench](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) separately. Keep the TSV and image directory together.
+
+```text
+data/
+├── SIGHT-Bench.tsv
+└── image-v2/
+```
+
+- Each row contains a unique `index`, a `question`, choices `A`–`D`, the correct `answer`, a dimension code (`category`) and a `subtask`.
+- Image fields contain a relative path, a JSON list of paths or an empty value. The adapter resolves paths from the TSV directory. No path conversion is needed.
+- Present `question_image_path` in order, then pair choices A–D with `A_image`–`D_image`. The aggregate `image_path` field can have a different order. For example, the reference image at `index=60` appears last in that field but first in the prompt.
 
 ## Evaluation (VLMEvalKit)
 
-### 1. Set up the evaluator
+Run the following commands in the same Linux Bash session. Start in the root of this repository.
 
-From the root of this repository in a Linux Bash shell, prepare a fresh checkout of the upstream version used by this integration. The registration patch exposes `SIGHTBenchDataset` under VLMEvalKit's `SIGHT_Bench` dataset key.
+### 1) Install and register SIGHT-Bench
+
+The [registration patch](VLMEvalKit/register.patch) and [dataset adapter](VLMEvalKit/vlmeval/dataset/sight_bench.py) register `SIGHTBenchDataset` as `SIGHT_Bench` in the pinned [VLMEvalKit](https://github.com/open-compass/VLMEvalKit/tree/2501ad8fabc12bfae48316b7287ee17ac370c51e) checkout.
 
 ```bash
 SIGHT_CODE="$PWD"
@@ -147,19 +143,26 @@ cp "$SIGHT_CODE/VLMEvalKit/vlmeval/dataset/sight_bench.py" vlmeval/dataset/
 python -m pip install -e .
 ```
 
-### 2. Check the dataset
-
-In the same shell, set the TSV path to the file downloaded above. You can print it in Python with `print(root / "SIGHT-Bench.tsv")`.
+### 2) Download and check the dataset
 
 ```bash
-export SIGHT_BENCH_TSV="/path/to/SIGHT-Bench.tsv"
+hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir "$SIGHT_CODE/../data"
+export SIGHT_BENCH_TSV="$SIGHT_CODE/../data/SIGHT-Bench.tsv"
+```
+
+If you already have the dataset, skip the download and set `SIGHT_BENCH_TSV` to the absolute path of your local TSV.
+
+```bash
 python -m vlmeval.dataset.sight_bench --check-images
 python -m vlmeval.dataset.sight_bench --show-index 0
 ```
 
-### 3. Run evaluation
+- `--check-images` checks image decoding and prompt construction for all 1,000 questions without running a model.
+- `--show-index 0` prints the two images in prompt order and the interleaved messages for the example above.
 
-From the prepared upstream checkout, use the Qwen3-VL-8B-Instruct config. It selects `SIGHT_Bench` and uses the dataset's interleaved prompt.
+### 3) Run evaluation
+
+The [example configuration](VLMEvalKit/configs/qwen3-vl-8b.json) uses `Qwen/Qwen3-VL-8B-Instruct`. Make sure the weights are cached or accessible from Hugging Face. Keep `use_custom_prompt` set to `false` to preserve the dataset's image and option order.
 
 ```bash
 python run.py \
@@ -169,7 +172,15 @@ python run.py \
   --verbose
 ```
 
-Set `--mode infer` for prediction generation only. VLMEvalKit writes predictions under `<work-dir>/<model>/<run-id>/` in XLSX format by default. Evaluation additionally writes `*_detailed.xlsx` and `*_score.csv`, with Overall and dimension-level scores.
+- `--config` selects both the model and dataset. Omit `--model` and `--data` when using this file.
+- `--mode all` runs inference and scoring. Use `--mode infer` for predictions only.
+- `--work-dir` sets the output directory. Each run writes to `<work-dir>/<model>/<run-id>/`.
+
+| Output | Contents |
+| --- | --- |
+| Prediction workbook (XLSX by default) | Model responses for each question |
+| `*_detailed.xlsx` | Extracted option (`pred_option`) and correctness flag (`correct`) for each question |
+| `*_score.csv` | Overall accuracy and accuracy for GC, SC, VA, WF and TN, in percent |
 
 ## Citation
 
