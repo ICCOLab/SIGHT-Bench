@@ -1,4 +1,4 @@
-<h1 align="center">SIGHT-Bench</h1>
+<h1 align="center">SIGHT-Bench <img src="assets/figures/sight.png" width="40" alt=""></h1>
 <p align="center"><strong>Diagnosing Reference-Frame Consistency and Global Spatial Reasoning in Multimodal Models</strong></p>
 
 <p align="center">
@@ -18,29 +18,59 @@
   <a href="https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench"><img alt="Hugging Face Dataset" src="https://img.shields.io/badge/Hugging_Face-Dataset-FFD21E?logo=huggingface"></a>
 </p>
 
-## Introduction
+## 🔔 News
 
-**Can multimodal models reason about space from high above the ground?** From an elevated viewpoint, can they tell which building is closer, which way a vehicle is moving, and whether two roads actually connect?
+- 🎉 **2026.12.17** — SIGHT-Bench has been accepted at **ICLR 2027**!
+- 🚀 **2026.12.15** — We released the [paper](https://arxiv.org/abs/2612.24114), [code](https://github.com/ICCOLab/SIGHT-Bench), and [dataset](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench).
 
-SIGHT-Bench evaluates these spatial reasoning abilities with **1,000 four-choice questions** drawn from **2,688 images** captured by **400 elevated outdoor cameras**. Each camera can turn while its center stays fixed. The benchmark covers five dimensions and twelve subtasks.
+## Overview
+
+**SIGHT-Bench** evaluates spatial reasoning in outdoor scenes captured by elevated cameras. Each camera rotates around a fixed center, giving models different views of the same scene.
 
 ![Five spatial reasoning tasks across camera orientations and time](assets/figures/overview.png)
 
-## Why SIGHT-Bench?
+---
 
-- **One camera center, multiple views.** Changes in viewing direction let us test whether models can relate different views without moving the camera to a new location.
-- **Different frames of reference.** Some questions ask where an object appears relative to the camera. Others ask which way it moves in the world or whether two locations connect directly.
-- **Results by subtask.** Across 37 models and five human participants, overall scores hide substantial differences. One model scored 98.5% on World-Frame Motion and 20.9% on Relative Position.
+## Dataset at a glance
+
+- **Size:** 2,688 images from 400 cameras
+- **Questions:** 1,000 four-choice questions across 5 dimensions and 12 subtasks
+
+| Dimension | Questions | Subtasks (question counts) |
+| --- | ---: | --- |
+| Geometric Comparison (GC) | 215 | Camera-Relative Distance (51), Physical Elevation (64), Inter-Object Distance (100) |
+| Scene Configuration (SC) | 158 | Relative Position (86), Multi-Object Layout (72) |
+| Viewpoint Analysis (VA) | 200 | Camera Rotation (100), Cross-View Scene Matching (100) |
+| World-Frame Motion (WF) | 200 | World-Frame Motion (200) |
+| Topological Navigation (TN) | 227 | View Selection (52), Spatial Consistency (82), Direct Connectivity (51), Route Planning (42) |
+| **Total** | **1,000** | **12 subtasks** |
 
 <p align="center"><img src="assets/figures/taxonomy.png" width="530" alt="SIGHT-Bench dimensions, subtasks and spatial cues"></p>
 
-## Example
+---
 
-**Viewpoint Analysis · Camera Rotation** (index 0)
+## Dataset construction
 
-| Image 1 | Image 2 |
-| --- | --- |
-| ![Image 1, the first viewpoint](assets/figures/image0000_1.png) | ![Image 2, the second viewpoint](assets/figures/image0000_2.png) |
+![SIGHT-Bench construction pipeline from camera screening to verified questions](assets/figures/construction.png)
+
+We selected 400 of 1,580 cameras and drafted 1,500 questions. Annotators used VLM-assisted templates for simple questions and wrote complex questions by hand. Independent reviewers checked the images, questions and answers. We retained 1,000 questions and reordered the choices to balance the answer positions.
+
+---
+
+## Qualitative example
+
+The sample below (`index=0`, Camera Rotation) asks the model to infer a camera motion from two views.
+
+<table>
+  <tr>
+    <td><img src="assets/figures/image0000_1.png" alt="First camera view" width="420"></td>
+    <td><img src="assets/figures/image0000_2.png" alt="Second camera view" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">Image 1</td>
+    <td align="center">Image 2</td>
+  </tr>
+</table>
 
 **Question:** Comparing Image 1 with Image 2, which camera rotation best explains the change in viewpoint?
 
@@ -56,7 +86,77 @@ SIGHT-Bench evaluates these spatial reasoning abilities with **1,000 four-choice
 
 </details>
 
-## 🏆 SIGHT-Bench Leaderboard
+---
+
+## Repository structure
+
+```text
+SIGHT-Bench/
+├── assets/figures/                 # Figures and examples
+├── VLMEvalKit/
+│   ├── configs/qwen3-vl-8b.json    # Model and dataset settings
+│   ├── register.patch              # Dataset registration
+│   ├── vlmeval/dataset/sight_bench.py
+│   └── LICENSE
+├── LICENSE
+└── README.md
+```
+
+---
+
+## Data format
+
+The [dataset](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) contains `SIGHT-Bench.tsv` and `image-v2/`. All image paths are relative to the TSV directory.
+
+| TSV field | Meaning |
+| --- | --- |
+| `index` | Unique question ID |
+| `question` | Question text |
+| `A`, `B`, `C`, `D` | Text or label for each answer choice |
+| `question_image_path` | Images attached to the question, in display order |
+| `A_image`, `B_image`, `C_image`, `D_image` | Image attached to the corresponding choice, if present |
+| `image_path` | Aggregate image references for the question and its choices |
+| `answer` | Ground-truth option letter |
+| `category`, `subtask` | Dimension code and subtask label |
+
+Display `question_image_path` in the recorded order, then attach each option image to its corresponding choice. The aggregate `image_path` field may list images in a different order.
+
+---
+
+## Evaluation (VLMEvalKit)
+
+### 1) Set up VLMEvalKit
+
+Run from the parent directory of `SIGHT-Bench/`.
+
+```bash
+git clone https://github.com/open-compass/VLMEvalKit.git VLMEvalKit
+git -C VLMEvalKit checkout --detach 2501ad8fabc12bfae48316b7287ee17ac370c51e
+git -C VLMEvalKit apply ../SIGHT-Bench/VLMEvalKit/register.patch
+cp SIGHT-Bench/VLMEvalKit/vlmeval/dataset/sight_bench.py VLMEvalKit/vlmeval/dataset/
+python -m pip install -e ./VLMEvalKit
+```
+
+### 2) Run evaluation
+
+Download the [dataset](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) and set the TSV path.
+
+```bash
+hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir SIGHT-Bench-data
+export SIGHT_BENCH_TSV="$(realpath SIGHT-Bench-data/SIGHT-Bench.tsv)"
+```
+
+**Qwen3-VL-8B-Instruct**
+
+```bash
+python VLMEvalKit/run.py   --config SIGHT-Bench/VLMEvalKit/configs/qwen3-vl-8b.json   --mode all   --work-dir SIGHT-Bench/outputs
+```
+
+Results in `SIGHT-Bench/outputs/` include predictions, per-question scores and overall and per-dimension accuracy. Use `--mode infer` for predictions only.
+
+---
+
+## Results
 
 Accuracy (%) for the configurations in the [paper's main results table](https://arxiv.org/abs/2612.24114). Bold indicates the highest score in each model group, including ties.
 
@@ -98,89 +198,7 @@ GC = Geometric Comparison · SC = Scene Configuration · VA = Viewpoint Analysis
 | SenseNova-SI (InternVL3-8B) | 47.0 | **51.3** | 73.5 | 19.0 | 48.9 | 47.8 |
 | Spatial-SSRL-7B | 42.8 | 48.1 | 57.5 | 21.5 | 44.9 | 42.8 |
 
-## Repository structure
-
-```text
-SIGHT-Bench/
-├── assets/figures/                 # Paper figures and example images
-└── VLMEvalKit/
-    ├── configs/qwen3-vl-8b.json    # Model and dataset configuration
-    ├── register.patch              # Dataset registration
-    ├── vlmeval/dataset/sight_bench.py
-    └── LICENSE
-```
-
-## Data format
-
-Download [SIGHT-Bench](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) separately. Keep the TSV and image directory together.
-
-```text
-data/
-├── SIGHT-Bench.tsv
-└── image-v2/
-```
-
-- Each row contains a unique `index`, a `question`, choices `A`–`D`, the correct `answer`, a dimension code (`category`) and a `subtask`.
-- Image fields contain a relative path, a JSON list of paths or an empty value. The adapter resolves paths from the TSV directory. No path conversion is needed.
-- Present `question_image_path` in order, then pair choices A–D with `A_image`–`D_image`. The aggregate `image_path` field can have a different order. For example, the reference image at `index=60` appears last in that field but first in the prompt.
-
-## Evaluation (VLMEvalKit)
-
-Run the following commands in the same Linux Bash session. Start in the root of this repository.
-
-### 1) Install and register SIGHT-Bench
-
-The [registration patch](VLMEvalKit/register.patch) and [dataset adapter](VLMEvalKit/vlmeval/dataset/sight_bench.py) register `SIGHTBenchDataset` as `SIGHT_Bench` in the pinned [VLMEvalKit](https://github.com/open-compass/VLMEvalKit/tree/2501ad8fabc12bfae48316b7287ee17ac370c51e) checkout.
-
-```bash
-SIGHT_CODE="$PWD"
-git clone https://github.com/open-compass/VLMEvalKit.git ../VLMEvalKit-SIGHT
-cd ../VLMEvalKit-SIGHT
-git checkout --detach 2501ad8fabc12bfae48316b7287ee17ac370c51e
-git apply --check "$SIGHT_CODE/VLMEvalKit/register.patch"
-git apply "$SIGHT_CODE/VLMEvalKit/register.patch"
-cp "$SIGHT_CODE/VLMEvalKit/vlmeval/dataset/sight_bench.py" vlmeval/dataset/
-python -m pip install -e .
-```
-
-### 2) Download and check the dataset
-
-```bash
-hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir "$SIGHT_CODE/../data"
-export SIGHT_BENCH_TSV="$SIGHT_CODE/../data/SIGHT-Bench.tsv"
-```
-
-If you already have the dataset, skip the download and set `SIGHT_BENCH_TSV` to the absolute path of your local TSV.
-
-```bash
-python -m vlmeval.dataset.sight_bench --check-images
-python -m vlmeval.dataset.sight_bench --show-index 0
-```
-
-- `--check-images` checks image decoding and prompt construction for all 1,000 questions without running a model.
-- `--show-index 0` prints the two images in prompt order and the interleaved messages for the example above.
-
-### 3) Run evaluation
-
-The [example configuration](VLMEvalKit/configs/qwen3-vl-8b.json) uses `Qwen/Qwen3-VL-8B-Instruct`. Make sure the weights are cached or accessible from Hugging Face. Keep `use_custom_prompt` set to `false` to preserve the dataset's image and option order.
-
-```bash
-python run.py \
-  --config "$SIGHT_CODE/VLMEvalKit/configs/qwen3-vl-8b.json" \
-  --mode all \
-  --work-dir "$SIGHT_CODE/outputs" \
-  --verbose
-```
-
-- `--config` selects both the model and dataset. Omit `--model` and `--data` when using this file.
-- `--mode all` runs inference and scoring. Use `--mode infer` for predictions only.
-- `--work-dir` sets the output directory. Each run writes to `<work-dir>/<model>/<run-id>/`.
-
-| Output | Contents |
-| --- | --- |
-| Prediction workbook (XLSX by default) | Model responses for each question |
-| `*_detailed.xlsx` | Extracted option (`pred_option`) and correctness flag (`correct`) for each question |
-| `*_score.csv` | Overall accuracy and accuracy for GC, SC, VA, WF and TN, in percent |
+---
 
 ## Citation
 
