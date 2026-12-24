@@ -128,7 +128,7 @@ Display `question_image_path` in the recorded order, then attach each option ima
 
 ### 1) Set up VLMEvalKit
 
-This repository includes [VLMEvalKit at 2501ad8](https://github.com/open-compass/VLMEvalKit/tree/2501ad8fabc12bfae48316b7287ee17ac370c51e) with SIGHT-Bench registered as `SIGHT_Bench`.
+[VLMEvalKit](https://github.com/open-compass/VLMEvalKit/tree/2501ad8fabc12bfae48316b7287ee17ac370c51e)
 
 ```bash
 git clone https://github.com/ICCOLab/SIGHT-Bench.git
