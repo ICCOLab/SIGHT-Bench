@@ -204,7 +204,7 @@ GC = Geometric Comparison · SC = Scene Configuration · VA = Viewpoint Analysis
 
 ## Citation
 
-If you use SIGHT-Bench, please cite our [arXiv preprint](https://arxiv.org/abs/2612.24114).
+If you find SIGHT-Bench helpful in your research, please cite our [arXiv preprint](https://arxiv.org/abs/2612.24114).
 
 ```bibtex
 @misc{xu2026sightbench,
