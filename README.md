@@ -141,8 +141,8 @@ python -m pip install -e ./VLMEvalKit
 Download the [dataset](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) and set the TSV path.
 
 ```bash
-hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir ../SIGHT-Bench-data
-export SIGHT_BENCH_TSV="$(realpath ../SIGHT-Bench-data/SIGHT-Bench.tsv)"
+hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir data
+export SIGHT_BENCH_TSV=data/SIGHT-Bench.tsv
 ```
 
 **Qwen3-VL-8B-Instruct**
