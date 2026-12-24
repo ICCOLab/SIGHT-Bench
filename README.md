@@ -95,7 +95,8 @@ SIGHT-Bench/
 ├── assets/figures/                 # Figures and examples
 ├── VLMEvalKit/
 │   ├── configs/qwen3-vl-8b.json    # Model and dataset settings
-│   ├── register.patch              # Dataset registration
+│   ├── run.py                      # Evaluation entry point
+│   ├── requirements.txt
 │   ├── vlmeval/dataset/sight_bench.py
 │   └── LICENSE
 ├── LICENSE
@@ -127,13 +128,11 @@ Display `question_image_path` in the recorded order, then attach each option ima
 
 ### 1) Set up VLMEvalKit
 
-Run from the parent directory of `SIGHT-Bench/`.
+This repository includes [VLMEvalKit at 2501ad8](https://github.com/open-compass/VLMEvalKit/tree/2501ad8fabc12bfae48316b7287ee17ac370c51e) with SIGHT-Bench registered as `SIGHT_Bench`.
 
 ```bash
-git clone https://github.com/open-compass/VLMEvalKit.git VLMEvalKit
-git -C VLMEvalKit checkout --detach 2501ad8fabc12bfae48316b7287ee17ac370c51e
-git -C VLMEvalKit apply ../SIGHT-Bench/VLMEvalKit/register.patch
-cp SIGHT-Bench/VLMEvalKit/vlmeval/dataset/sight_bench.py VLMEvalKit/vlmeval/dataset/
+git clone https://github.com/ICCOLab/SIGHT-Bench.git
+cd SIGHT-Bench
 python -m pip install -e ./VLMEvalKit
 ```
 
@@ -142,17 +141,20 @@ python -m pip install -e ./VLMEvalKit
 Download the [dataset](https://huggingface.co/datasets/ICCO-Lab/SIGHT-Bench) and set the TSV path.
 
 ```bash
-hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir SIGHT-Bench-data
-export SIGHT_BENCH_TSV="$(realpath SIGHT-Bench-data/SIGHT-Bench.tsv)"
+hf download ICCO-Lab/SIGHT-Bench --repo-type dataset --local-dir ../SIGHT-Bench-data
+export SIGHT_BENCH_TSV="$(realpath ../SIGHT-Bench-data/SIGHT-Bench.tsv)"
 ```
 
 **Qwen3-VL-8B-Instruct**
 
 ```bash
-python VLMEvalKit/run.py   --config SIGHT-Bench/VLMEvalKit/configs/qwen3-vl-8b.json   --mode all   --work-dir SIGHT-Bench/outputs
+python VLMEvalKit/run.py \
+  --config VLMEvalKit/configs/qwen3-vl-8b.json \
+  --mode all \
+  --work-dir outputs
 ```
 
-Results in `SIGHT-Bench/outputs/` include predictions, per-question scores and overall and per-dimension accuracy. Use `--mode infer` for predictions only.
+Results in `outputs/` include predictions, per-question scores and overall and per-dimension accuracy. Use `--mode infer` for predictions only.
 
 ---
 
